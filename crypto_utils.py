@@ -35,11 +35,20 @@ def save_key_pair(private_key, public_key,
         key_file.write(public_key.export_key(format="PEM"))
 
 
+def _read_file(file_path):
+    """Return the exact raw bytes of a file."""
+    with open(file_path, "rb") as file:
+        return file.read()
+
+
+def hash_bytes(data):
+    """Return a SHA-256 hash object computed from raw bytes."""
+    return SHA256.new(data)
+
+
 def hash_file(file_path):
     """Return a SHA-256 hash object computed from the file's raw bytes."""
-    with open(file_path, "rb") as file:
-        file_bytes = file.read()
-    return SHA256.new(file_bytes)
+    return hash_bytes(_read_file(file_path))
 
 
 def load_key(key_path):
@@ -48,22 +57,32 @@ def load_key(key_path):
         return RSA.import_key(key_file.read())
 
 
+def sign_bytes(data, private_key):
+    """Sign bytes with RSA-PSS over their SHA-256 hash. Returns signature bytes."""
+    data_hash = hash_bytes(data)
+    signer = pss.new(private_key)
+    return signer.sign(data_hash)
+
+
 def sign_file(file_path, private_key):
     """Sign a file with RSA-PSS over its SHA-256 hash. Returns signature bytes."""
-    file_hash = hash_file(file_path)
-    signer = pss.new(private_key)
-    return signer.sign(file_hash)
+    return sign_bytes(_read_file(file_path), private_key)
+
+
+def verify_bytes(data, signature, public_key):
+    """Return True if the RSA-PSS signature matches the bytes, else False."""
+    data_hash = hash_bytes(data)
+    verifier = pss.new(public_key)
+    try:
+        verifier.verify(data_hash, signature)
+        return True
+    except ValueError:
+        return False
 
 
 def verify_signature(file_path, signature, public_key):
     """Return True if the RSA-PSS signature matches the file, else False."""
-    file_hash = hash_file(file_path)
-    verifier = pss.new(public_key)
-    try:
-        verifier.verify(file_hash, signature)
-        return True
-    except ValueError:
-        return False
+    return verify_bytes(_read_file(file_path), signature, public_key)
 
 
 if __name__ == "__main__":
