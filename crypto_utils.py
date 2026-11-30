@@ -2,6 +2,7 @@
 
 import os
 
+from Crypto.Hash import SHA256
 from Crypto.PublicKey import RSA
 
 KEY_SIZE = 2048
@@ -30,6 +31,13 @@ def save_key_pair(private_key, public_key,
 
     with open(public_path, "wb") as key_file:
         key_file.write(public_key.export_key(format="PEM"))
+
+
+def hash_file(file_path):
+    """Return a SHA-256 hash object computed from the file's raw bytes."""
+    with open(file_path, "rb") as file:
+        file_bytes = file.read()
+    return SHA256.new(file_bytes)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4 @@
+# Store these files byte-for-byte: no line-ending conversion.
+# Hashes and signatures depend on the exact bytes.
+samples/** -text
+*.pdf binary

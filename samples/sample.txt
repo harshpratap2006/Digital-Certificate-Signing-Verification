@@ -1,0 +1,3 @@
+Name: Rahul Sharma
+Degree: B.Tech CSE
+CGPA: 8.2
