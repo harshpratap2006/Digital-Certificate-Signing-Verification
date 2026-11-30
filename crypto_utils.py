@@ -4,6 +4,7 @@ import os
 
 from Crypto.Hash import SHA256
 from Crypto.PublicKey import RSA
+from Crypto.Signature import pss
 
 KEY_SIZE = 2048
 
@@ -12,6 +13,7 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 KEYS_DIR = os.path.join(BASE_DIR, "keys")
 PRIVATE_KEY_PATH = os.path.join(KEYS_DIR, "private_key.pem")
 PUBLIC_KEY_PATH = os.path.join(KEYS_DIR, "public_key.pem")
+SIGNATURES_DIR = os.path.join(BASE_DIR, "signatures")
 
 
 def generate_key_pair(key_size=KEY_SIZE):
@@ -38,6 +40,19 @@ def hash_file(file_path):
     with open(file_path, "rb") as file:
         file_bytes = file.read()
     return SHA256.new(file_bytes)
+
+
+def load_key(key_path):
+    """Load an RSA key (private or public) from a PEM file."""
+    with open(key_path, "rb") as key_file:
+        return RSA.import_key(key_file.read())
+
+
+def sign_file(file_path, private_key):
+    """Sign a file with RSA-PSS over its SHA-256 hash. Returns signature bytes."""
+    file_hash = hash_file(file_path)
+    signer = pss.new(private_key)
+    return signer.sign(file_hash)
 
 
 if __name__ == "__main__":
