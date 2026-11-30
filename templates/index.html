@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Home &mdash; Certificate Verification System{% endblock %}
+
+{% block content %}
+<section class="intro">
+    <h2>About the system</h2>
+    <p>
+        This system protects academic certificates against forgery and tampering
+        using digital signatures. The university signs each certificate's
+        SHA-256 hash with its RSA private key. Anyone holding the university's
+        public key can then confirm that the certificate is genuine and has not
+        been modified since it was signed.
+    </p>
+</section>
+
+<section class="roles">
+    <article class="role-card">
+        <span class="badge">Upcoming</span>
+        <h3>University / Admin</h3>
+        <p class="role-action">Sign Certificates</p>
+        <ul>
+            <li>Upload a certificate PDF</li>
+            <li>Sign it with the university private key</li>
+            <li>Download the digital signature</li>
+        </ul>
+    </article>
+
+    <article class="role-card">
+        <span class="badge">Upcoming</span>
+        <h3>Employer / Public</h3>
+        <p class="role-action">Verify Certificates</p>
+        <ul>
+            <li>Upload the certificate PDF and its signature</li>
+            <li>Verify with the university public key</li>
+            <li>See whether it is <strong>GENUINE</strong> or <strong>TAMPERED / INVALID</strong></li>
+        </ul>
+    </article>
+</section>
+{% endblock %}
