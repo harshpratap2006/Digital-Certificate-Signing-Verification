@@ -55,6 +55,17 @@ def sign_file(file_path, private_key):
     return signer.sign(file_hash)
 
 
+def verify_signature(file_path, signature, public_key):
+    """Return True if the RSA-PSS signature matches the file, else False."""
+    file_hash = hash_file(file_path)
+    verifier = pss.new(public_key)
+    try:
+        verifier.verify(file_hash, signature)
+        return True
+    except ValueError:
+        return False
+
+
 if __name__ == "__main__":
     # Never silently replace existing keys: signatures made with the old
     # private key could no longer be verified with a new public key.
