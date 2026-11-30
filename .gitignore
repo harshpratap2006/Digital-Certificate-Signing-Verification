@@ -8,12 +8,14 @@ __pycache__/
 
 # Cryptographic keys - NEVER commit private keys
 keys/*.pem
+*.pem
 *.key
 
 # Generated files
 uploads/
 signatures/
 *.sig
+*.pdf
 
 # Secrets / environment variables
 .env
