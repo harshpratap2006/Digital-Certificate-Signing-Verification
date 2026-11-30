@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Certificate &mdash; Certificate Verification System{% endblock %}
+
+{% block content %}
+<section class="intro">
+    <h2>University / Admin: Upload Certificate</h2>
+    <p>
+        This is the upload step only. Digital signing is not implemented yet,
+        so no signature will be produced.
+    </p>
+
+    {% if error %}
+    <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('sign') }}" enctype="multipart/form-data">
+        <label for="certificate">Certificate PDF (maximum {{ config.MAX_CONTENT_LENGTH // (1024 * 1024) }} MB)</label>
+        <input type="file" id="certificate" name="certificate"
+               accept=".pdf,application/pdf" required>
+        <button type="submit">Upload certificate</button>
+    </form>
+</section>
+
+{% if received %}
+<section class="intro">
+    <h2>File received</h2>
+    <p class="message message-warning">
+        The file was received but has <strong>NOT</strong> been digitally signed
+        yet. It has not been saved.
+    </p>
+    <dl class="file-summary">
+        <dt>Filename</dt>
+        <dd>{{ received.filename }}</dd>
+        <dt>Reported content type</dt>
+        <dd>{{ received.content_type }}</dd>
+        <dt>Size</dt>
+        <dd>{{ received.size }} bytes</dd>
+        <dt>PDF header check</dt>
+        <dd>Passed (starts with %PDF-)</dd>
+    </dl>
+</section>
+{% endif %}
+
+<p><a href="{{ url_for('index') }}">&larr; Back to home</a></p>
+{% endblock %}

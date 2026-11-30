@@ -97,6 +97,43 @@ main {
     letter-spacing: 0.05em;
 }
 
+/* Upload form and messages */
+form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+form input[type="file"] {
+    display: block;
+    max-width: 100%;
+    margin-bottom: 12px;
+}
+
+.message {
+    padding: 10px 14px;
+    border-radius: 6px;
+}
+
+.message-error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.message-warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.file-summary dt {
+    font-weight: 600;
+}
+
+.file-summary dd {
+    margin: 0 0 8px;
+    overflow-wrap: anywhere;
+}
+
 /* Footer */
 .site-footer {
     border-top: 1px solid #e5e7eb;
