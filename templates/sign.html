@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Upload Certificate &mdash; Certificate Verification System{% endblock %}
+{% block title %}Sign Certificate &mdash; Certificate Verification System{% endblock %}
 
 {% block content %}
 <section class="intro">
-    <h2>University / Admin: Upload Certificate</h2>
+    <h2>University / Admin: Sign Certificate</h2>
     <p>
-        This is the upload step only. Digital signing is not implemented yet,
-        so no signature will be produced.
+        Upload a certificate PDF to sign it with the university private key.
+        Neither the PDF nor the signature is saved by this application.
     </p>
 
     {% if error %}
@@ -18,27 +18,31 @@
         <label for="certificate">Certificate PDF (maximum {{ config.MAX_CONTENT_LENGTH // (1024 * 1024) }} MB)</label>
         <input type="file" id="certificate" name="certificate"
                accept=".pdf,application/pdf" required>
-        <button type="submit">Upload certificate</button>
+        <button type="submit">Sign certificate</button>
     </form>
 </section>
 
-{% if received %}
+{% if result %}
 <section class="intro">
-    <h2>File received</h2>
-    <p class="message message-warning">
-        The file was received but has <strong>NOT</strong> been digitally signed
-        yet. It has not been saved.
+    <h2>Signing result</h2>
+    <p class="message message-success" role="status">
+        Certificate signed successfully.
     </p>
     <dl class="file-summary">
-        <dt>Filename</dt>
-        <dd>{{ received.filename }}</dd>
-        <dt>Reported content type</dt>
-        <dd>{{ received.content_type }}</dd>
-        <dt>Size</dt>
-        <dd>{{ received.size }} bytes</dd>
-        <dt>PDF header check</dt>
-        <dd>Passed (starts with %PDF-)</dd>
+        <dt>Original filename</dt>
+        <dd>{{ result.filename }}</dd>
+        <dt>SHA-256 digest</dt>
+        <dd><code>{{ result.digest }}</code></dd>
+        <dt>Signature algorithm</dt>
+        <dd>RSA-PSS with SHA-256</dd>
+        <dt>Signature size</dt>
+        <dd>{{ result.signature_size }} bytes</dd>
     </dl>
+    <form method="post" action="{{ url_for('sign_download') }}">
+        <input type="hidden" name="signature" value="{{ result.signature_b64 }}">
+        <input type="hidden" name="filename" value="{{ result.filename }}">
+        <button type="submit">Download Signature</button>
+    </form>
 </section>
 {% endif %}
 
