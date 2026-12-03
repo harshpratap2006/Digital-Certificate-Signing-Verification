@@ -23,21 +23,37 @@
         <input type="file" id="signature" name="signature"
                accept=".sig" required>
 
-        <button type="submit">Upload for verification</button>
+        <button type="submit">Verify certificate</button>
     </form>
 </section>
 
 {% if result %}
 <section class="intro">
-    <h2>Upload summary</h2>
-    <p class="message message-info" role="status">
-        Files received successfully. Cryptographic verification has NOT been performed yet.
+    <h2>Verification result</h2>
+    {% if result.is_valid %}
+    <p class="message message-success" role="status">
+        <strong>GENUINE</strong><br>
+        Signature verified successfully.<br>
+        The certificate matches the university's digital signature.
     </p>
+    {% else %}
+    <p class="message message-error" role="alert">
+        <strong>TAMPERED / INVALID</strong><br>
+        Signature verification failed.<br>
+        The certificate may have been modified, the signature may be incorrect, or the files may not belong together.
+    </p>
+    {% endif %}
     <dl class="file-summary">
-        <dt>Certificate PDF</dt>
-        <dd>{{ result.pdf_filename }} ({{ result.pdf_size }} bytes)</dd>
-        <dt>Signature file</dt>
-        <dd>{{ result.sig_filename }} ({{ result.sig_size }} bytes)</dd>
+        <dt>Certificate filename</dt>
+        <dd>{{ result.pdf_filename }}</dd>
+        <dt>Signature filename</dt>
+        <dd>{{ result.sig_filename }}</dd>
+        <dt>SHA-256 digest</dt>
+        <dd><code>{{ result.digest }}</code></dd>
+        <dt>Signature algorithm</dt>
+        <dd>RSA-PSS with SHA-256</dd>
+        <dt>Signature size</dt>
+        <dd>{{ result.sig_size }} bytes</dd>
     </dl>
 </section>
 {% endif %}

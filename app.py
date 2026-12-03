@@ -6,8 +6,8 @@ from io import BytesIO
 from flask import Flask, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
-from crypto_utils import (KEY_SIZE, PRIVATE_KEY_PATH, hash_bytes, load_key,
-                          sign_bytes)
+from crypto_utils import (KEY_SIZE, PRIVATE_KEY_PATH, PUBLIC_KEY_PATH,
+                          hash_bytes, load_key, sign_bytes, verify_bytes)
 
 MAX_UPLOAD_MB = 5
 MAX_PDF_BYTES = MAX_UPLOAD_MB * 1024 * 1024
@@ -37,6 +37,21 @@ def load_private_key():
 
     if not key.has_private():
         app.logger.error("Configured key has no private component.")
+        return None
+    return key
+
+
+def load_public_key():
+    """Return the university public key, or None if it cannot be used."""
+    try:
+        key = load_key(PUBLIC_KEY_PATH)
+    except (OSError, ValueError, IndexError, TypeError) as exc:
+        # Log only the error type: never log anything from the key file.
+        app.logger.error("Cannot load public key: %s", type(exc).__name__)
+        return None
+
+    if key.size_in_bits() != KEY_SIZE:
+        app.logger.error("Configured public key has unexpected size.")
         return None
     return key
 
@@ -146,7 +161,7 @@ def sign_download():
 
 @app.route("/verify", methods=["GET", "POST"])
 def verify():
-    """Receive and validate a certificate PDF and .sig file (Step 1 only)."""
+    """Verify an uploaded certificate PDF and .sig file using the public key."""
     if request.method == "GET":
         return render_template("verify.html", max_mb=MAX_UPLOAD_MB)
 
@@ -160,10 +175,20 @@ def verify():
     if error:
         return render_template("verify.html", error=error, max_mb=MAX_UPLOAD_MB), status_code
 
+    public_key = load_public_key()
+    if public_key is None:
+        error = ("Verification is unavailable: the university public key "
+                 "could not be loaded.")
+        return render_template("verify.html", error=error, max_mb=MAX_UPLOAD_MB), 500
+
+    digest = hash_bytes(pdf_content).hexdigest()
+    is_valid = verify_bytes(pdf_content, sig_content, public_key)
+
     result = {
+        "is_valid": is_valid,
         "pdf_filename": pdf_file.filename,
-        "pdf_size": len(pdf_content),
         "sig_filename": sig_file.filename,
+        "digest": digest,
         "sig_size": len(sig_content),
     }
     return render_template("verify.html", result=result, max_mb=MAX_UPLOAD_MB)
