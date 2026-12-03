@@ -23,7 +23,7 @@
         <input type="file" id="signature" name="signature"
                accept=".sig" required>
 
-        <button type="submit">Verify certificate</button>
+        <button type="submit" class="btn">Verify certificate</button>
     </form>
 </section>
 
@@ -32,13 +32,13 @@
     <h2>Verification result</h2>
     {% if result.is_valid %}
     <p class="message message-success" role="status">
-        <strong>GENUINE</strong><br>
+        <strong class="verdict-heading">GENUINE</strong><br>
         Signature verified successfully.<br>
         The certificate matches the university's digital signature.
     </p>
     {% else %}
     <p class="message message-error" role="alert">
-        <strong>TAMPERED / INVALID</strong><br>
+        <strong class="verdict-heading">TAMPERED / INVALID</strong><br>
         Signature verification failed.<br>
         The certificate may have been modified, the signature may be incorrect, or the files may not belong together.
     </p>

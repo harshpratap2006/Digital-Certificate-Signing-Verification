@@ -24,7 +24,7 @@
             <li>Sign it with the university private key</li>
             <li>Download the digital signature</li>
         </ul>
-        <p><a href="{{ url_for('sign') }}">Sign a certificate &rarr;</a></p>
+        <p class="card-action"><a class="btn" href="{{ url_for('sign') }}">Sign a certificate &rarr;</a></p>
     </article>
 
     <article class="role-card">
@@ -36,7 +36,7 @@
             <li>Verify with the university public key</li>
             <li>See whether it is <strong>GENUINE</strong> or <strong>TAMPERED / INVALID</strong></li>
         </ul>
-        <p><a href="{{ url_for('verify') }}">Verify a certificate &rarr;</a></p>
+        <p class="card-action"><a class="btn" href="{{ url_for('verify') }}">Verify a certificate &rarr;</a></p>
     </article>
 </section>
 {% endblock %}
