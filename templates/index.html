@@ -28,14 +28,15 @@
     </article>
 
     <article class="role-card">
-        <span class="badge">Upcoming</span>
+        <span class="badge">Upload Step Only</span>
         <h3>Employer / Public</h3>
         <p class="role-action">Verify Certificates</p>
         <ul>
             <li>Upload the certificate PDF and its signature</li>
-            <li>Verify with the university public key</li>
-            <li>See whether it is <strong>GENUINE</strong> or <strong>TAMPERED / INVALID</strong></li>
+            <li>Verification is not implemented yet (upload validation step only)</li>
+            <li>Will later confirm whether it is <strong>GENUINE</strong> or <strong>TAMPERED / INVALID</strong></li>
         </ul>
+        <p><a href="{{ url_for('verify') }}">Upload files for verification &rarr;</a></p>
     </article>
 </section>
 {% endblock %}

@@ -125,6 +125,11 @@ form input[type="file"] {
     color: #166534;
 }
 
+.message-info {
+    background: #e0f2fe;
+    color: #075985;
+}
+
 .file-summary dt {
     font-weight: 600;
 }

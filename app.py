@@ -10,11 +10,14 @@ from crypto_utils import (KEY_SIZE, PRIVATE_KEY_PATH, hash_bytes, load_key,
                           sign_bytes)
 
 MAX_UPLOAD_MB = 5
+MAX_PDF_BYTES = MAX_UPLOAD_MB * 1024 * 1024
+MULTIPART_OVERHEAD_BYTES = 64 * 1024
 SIGNATURE_BYTES = KEY_SIZE // 8  # An RSA-2048 signature is 256 bytes.
 
 app = Flask(__name__)
-# Flask rejects any request body larger than this with HTTP 413.
-app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
+# Allow 64 KB of multipart overhead above the 5 MB PDF limit so /verify can
+# receive a 5 MB PDF together with its 256-byte signature.
+app.config["MAX_CONTENT_LENGTH"] = MAX_PDF_BYTES + MULTIPART_OVERHEAD_BYTES
 
 
 @app.route("/")
@@ -38,40 +41,72 @@ def load_private_key():
     return key
 
 
+def validate_pdf_upload(file):
+    """Validate an uploaded PDF and return (content, error, status_code)."""
+    if file is None:
+        return None, "No file was uploaded.", 400
+
+    if file.filename == "":
+        return None, "No file was selected.", 400
+
+    if not file.filename.lower().endswith(".pdf"):
+        return None, "Only files ending in .pdf are accepted.", 400
+
+    content = file.read()  # Read once; these exact bytes are checked and used.
+
+    if not content:
+        return None, "The uploaded file is empty.", 400
+
+    if len(content) > MAX_PDF_BYTES:
+        return None, f"The uploaded PDF exceeds the {MAX_UPLOAD_MB} MB limit.", 413
+
+    # Lightweight sanity check only: this does not prove the PDF is valid.
+    if not content.startswith(b"%PDF-"):
+        return None, "The file does not look like a PDF (missing %PDF- header).", 400
+
+    return content, None, None
+
+
+def validate_signature_upload(file):
+    """Validate an uploaded .sig file and return (content, error, status_code)."""
+    if file is None:
+        return None, "No signature file was uploaded.", 400
+
+    if file.filename == "":
+        return None, "No signature file was selected.", 400
+
+    if not file.filename.lower().endswith(".sig"):
+        return None, "Only signature files ending in .sig are accepted.", 400
+
+    content = file.read()
+
+    if not content:
+        return None, "The uploaded signature file is empty.", 400
+
+    if len(content) != SIGNATURE_BYTES:
+        error = (f"Invalid signature length: expected {SIGNATURE_BYTES} bytes, "
+                 f"got {len(content)} bytes.")
+        return None, error, 400
+
+    return content, None, None
+
+
 @app.route("/sign", methods=["GET", "POST"])
 def sign():
     """Sign an uploaded certificate PDF. Nothing is saved on the server."""
     if request.method == "GET":
-        return render_template("sign.html")
+        return render_template("sign.html", max_mb=MAX_UPLOAD_MB)
 
     file = request.files.get("certificate")
-
-    if file is None:
-        return render_template("sign.html", error="No file was uploaded."), 400
-
-    if file.filename == "":
-        return render_template("sign.html", error="No file was selected."), 400
-
-    if not file.filename.lower().endswith(".pdf"):
-        error = "Only files ending in .pdf are accepted."
-        return render_template("sign.html", error=error), 400
-
-    content = file.read()  # Read once; these exact bytes are checked and signed.
-
-    if not content:
-        error = "The uploaded file is empty."
-        return render_template("sign.html", error=error), 400
-
-    # Lightweight sanity check only: this does not prove the PDF is valid.
-    if not content.startswith(b"%PDF-"):
-        error = "The file does not look like a PDF (missing %PDF- header)."
-        return render_template("sign.html", error=error), 400
+    content, error, status_code = validate_pdf_upload(file)
+    if error:
+        return render_template("sign.html", error=error, max_mb=MAX_UPLOAD_MB), status_code
 
     private_key = load_private_key()
     if private_key is None:
         error = ("Signing is unavailable: the university private key "
                  "could not be loaded.")
-        return render_template("sign.html", error=error), 500
+        return render_template("sign.html", error=error, max_mb=MAX_UPLOAD_MB), 500
 
     digest = hash_bytes(content).hexdigest()
     signature = sign_bytes(content, private_key)
@@ -83,7 +118,7 @@ def sign():
         # Base64 turns the binary signature into text for the hidden field.
         "signature_b64": base64.b64encode(signature).decode("ascii"),
     }
-    return render_template("sign.html", result=result)
+    return render_template("sign.html", result=result, max_mb=MAX_UPLOAD_MB)
 
 
 @app.route("/sign/download", methods=["POST"])
@@ -97,7 +132,7 @@ def sign_download():
 
     if len(signature) != SIGNATURE_BYTES:
         error = "The signature data is missing or invalid. Please sign again."
-        return render_template("sign.html", error=error), 400
+        return render_template("sign.html", error=error, max_mb=MAX_UPLOAD_MB), 400
 
     # The filename comes from the browser, so sanitise it before using it.
     name = request.form.get("filename", "")
@@ -107,6 +142,31 @@ def sign_download():
 
     return send_file(BytesIO(signature), mimetype="application/octet-stream",
                      as_attachment=True, download_name=download_name)
+
+
+@app.route("/verify", methods=["GET", "POST"])
+def verify():
+    """Receive and validate a certificate PDF and .sig file (Step 1 only)."""
+    if request.method == "GET":
+        return render_template("verify.html", max_mb=MAX_UPLOAD_MB)
+
+    pdf_file = request.files.get("certificate")
+    pdf_content, error, status_code = validate_pdf_upload(pdf_file)
+    if error:
+        return render_template("verify.html", error=error, max_mb=MAX_UPLOAD_MB), status_code
+
+    sig_file = request.files.get("signature")
+    sig_content, error, status_code = validate_signature_upload(sig_file)
+    if error:
+        return render_template("verify.html", error=error, max_mb=MAX_UPLOAD_MB), status_code
+
+    result = {
+        "pdf_filename": pdf_file.filename,
+        "pdf_size": len(pdf_content),
+        "sig_filename": sig_file.filename,
+        "sig_size": len(sig_content),
+    }
+    return render_template("verify.html", result=result, max_mb=MAX_UPLOAD_MB)
 
 
 @app.errorhandler(413)

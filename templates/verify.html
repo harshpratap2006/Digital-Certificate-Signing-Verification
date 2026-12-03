@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Certificate &mdash; Certificate Verification System{% endblock %}
+
+{% block content %}
+<section class="intro">
+    <h2>Employer / Public: Verify Certificate</h2>
+    <p>
+        Upload the certificate PDF and its digital signature file (<code>.sig</code>).
+        Neither file is saved by this application.
+    </p>
+
+    {% if error %}
+    <p class="message message-error" role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('verify') }}" enctype="multipart/form-data">
+        <label for="certificate">Certificate PDF (maximum {{ max_mb }} MB)</label>
+        <input type="file" id="certificate" name="certificate"
+               accept=".pdf,application/pdf" required>
+
+        <label for="signature">Digital Signature (<code>.sig</code>, 256 bytes)</label>
+        <input type="file" id="signature" name="signature"
+               accept=".sig" required>
+
+        <button type="submit">Upload for verification</button>
+    </form>
+</section>
+
+{% if result %}
+<section class="intro">
+    <h2>Upload summary</h2>
+    <p class="message message-info" role="status">
+        Files received successfully. Cryptographic verification has NOT been performed yet.
+    </p>
+    <dl class="file-summary">
+        <dt>Certificate PDF</dt>
+        <dd>{{ result.pdf_filename }} ({{ result.pdf_size }} bytes)</dd>
+        <dt>Signature file</dt>
+        <dd>{{ result.sig_filename }} ({{ result.sig_size }} bytes)</dd>
+    </dl>
+</section>
+{% endif %}
+
+<p><a href="{{ url_for('index') }}">&larr; Back to home</a></p>
+{% endblock %}

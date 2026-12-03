@@ -8,6 +8,12 @@
     <p class="message message-error" role="alert">
         The upload exceeds the {{ max_mb }} MB limit. Please choose a smaller PDF.
     </p>
+    {% if request.path == url_for('verify') %}
+    <p><a href="{{ url_for('verify') }}">&larr; Back to verification upload</a></p>
+    {% elif request.path == url_for('sign') %}
     <p><a href="{{ url_for('sign') }}">&larr; Back to certificate upload</a></p>
+    {% else %}
+    <p><a href="{{ url_for('index') }}">&larr; Back to home</a></p>
+    {% endif %}
 </section>
 {% endblock %}
